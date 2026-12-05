@@ -111,15 +111,34 @@ func TestFeedHashIncludesGTFSTidy(t *testing.T) {
 	assert.Equal(t, "abc+gtfstidy", feedHash("abc", Config{EnableGTFSTidy: true}))
 }
 
-// TestContentHashStripsGTFSTidyMarker checks that ContentHash removes the
-// gtfstidy marker and leaves a hash without it unchanged.
-func TestContentHashStripsGTFSTidyMarker(t *testing.T) {
+// TestFeedHashIncludesRouteShortNameFallback checks that turning the fallback
+// on, or changing its suffixes, changes the hash a feed is stored under.
+func TestFeedHashIncludesRouteShortNameFallback(t *testing.T) {
+	hashWith := func(fallback *appconf.RouteShortNameFallback) string {
+		return feedHash("abc", Config{RouteShortNameFallback: fallback})
+	}
+	stripLine := hashWith(&appconf.RouteShortNameFallback{StripSuffixes: []string{" Line"}})
+	stripNothing := hashWith(&appconf.RouteShortNameFallback{})
+
+	assert.Equal(t, "abc", hashWith(nil))
+	assert.True(t, strings.HasPrefix(stripLine, "abc+shortnames-"), stripLine)
+	assert.Equal(t, stripLine, hashWith(&appconf.RouteShortNameFallback{StripSuffixes: []string{" Line"}}))
+	assert.NotEqual(t, stripLine, stripNothing)
+	assert.NotEqual(t, "abc", stripNothing)
+	assert.NotEqual(t, stripLine, hashWith(&appconf.RouteShortNameFallback{StripSuffixes: []string{" Line", " Service"}}))
+}
+
+// TestContentHashStripsMarks checks that ContentHash removes the marks
+// feedHash adds and leaves a hash without one unchanged.
+func TestContentHashStripsMarks(t *testing.T) {
+	bothSettings := Config{EnableGTFSTidy: true, RouteShortNameFallback: &appconf.RouteShortNameFallback{}}
 	tests := []struct {
 		name   string
 		stored string
 		want   string
 	}{
 		{name: "tidy marker is removed", stored: "abc+gtfstidy", want: "abc"},
+		{name: "every marker is removed", stored: feedHash("abc", bothSettings), want: "abc"},
 		{name: "no marker is unchanged", stored: "abc", want: "abc"},
 	}
 	for _, tt := range tests {

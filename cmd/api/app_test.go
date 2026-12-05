@@ -840,7 +840,8 @@ func TestDumpConfigJSON_StaticFeedsRoundTrip(t *testing.T) {
 			"auth-header-name": "X-Key",
 			"auth-header-value": "secret",
 			"headers": {"Authorization": "Bearer token"},
-			"enable-gtfs-tidy": true
+			"enable-gtfs-tidy": true,
+			"route-short-name-fallback": {"strip-suffixes": [" Line", " Service"]}
 		},
 		{"url": "https://example.com/st.zip", "default-agency-id": "40"}
 	]}`)
@@ -864,6 +865,9 @@ func TestDumpConfigJSON_StaticFeedsRoundTrip(t *testing.T) {
 			AuthHeaderValue:  appconf.RedactedValue,
 			Headers:          map[string]string{"Authorization": appconf.RedactedValue},
 			EnableGTFSTidy:   true,
+			RouteShortNameFallback: &appconf.RouteShortNameFallback{
+				StripSuffixes: []string{" Line", " Service"},
+			},
 		},
 		{
 			ID:              "feed-1",
@@ -908,8 +912,9 @@ func captureDumpConfig(t *testing.T, cfg appconf.Config, gtfsCfg gtfs.Config) []
 }
 
 func TestGtfsConfigFromData_DerivesFlattenedFieldsFromFirstFeed(t *testing.T) {
+	fallback := &appconf.RouteShortNameFallback{StripSuffixes: []string{" Line"}}
 	staticFeeds := []appconf.GtfsStaticFeed{
-		{ID: "a", URL: "https://example.com/a.zip", AuthHeaderName: "X-Key", AuthHeaderValue: "secret", EnableGTFSTidy: true},
+		{ID: "a", URL: "https://example.com/a.zip", AuthHeaderName: "X-Key", AuthHeaderValue: "secret", EnableGTFSTidy: true, RouteShortNameFallback: fallback},
 		{ID: "b", URL: "https://example.com/b.zip"},
 	}
 
@@ -920,6 +925,7 @@ func TestGtfsConfigFromData_DerivesFlattenedFieldsFromFirstFeed(t *testing.T) {
 	assert.Equal(t, "X-Key", gtfsCfg.StaticAuthHeaderKey)
 	assert.Equal(t, "secret", gtfsCfg.StaticAuthHeaderValue)
 	assert.True(t, gtfsCfg.EnableGTFSTidy)
+	assert.Equal(t, fallback, gtfsCfg.RouteShortNameFallback)
 }
 
 func TestGtfsConfigFromData_NoStaticFeeds(t *testing.T) {

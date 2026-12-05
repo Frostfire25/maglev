@@ -23,8 +23,9 @@ type RTFeedConfig struct {
 // Config holds GTFS configuration for the manager.
 type Config struct {
 	// StaticFeeds lists every static feed in load order. StaticFeeds[0] is
-	// authoritative: GtfsURL, StaticAuthHeader* and EnableGTFSTidy are
-	// derived from it, and the importer still reads only those fields.
+	// authoritative: GtfsURL, StaticAuthHeader*, EnableGTFSTidy and
+	// RouteShortNameFallback are derived from it, and the importer still
+	// reads only those fields.
 	StaticFeeds []appconf.GtfsStaticFeed
 	// BundleInputsURL is the manifest StaticFeeds was read from, if any.
 	BundleInputsURL       string
@@ -38,6 +39,9 @@ type Config struct {
 	StartupRetries        []time.Duration
 	Metrics               *metrics.Metrics
 	Clock                 clock.Clock
+
+	// RouteShortNameFallback is nil when the fallback is off.
+	RouteShortNameFallback *appconf.RouteShortNameFallback
 }
 
 // enabledFeeds returns only the enabled feeds that have at least one URL configured.

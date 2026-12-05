@@ -28,6 +28,18 @@ type GtfsStaticFeed struct {
 	AuthHeaderValue  string            `json:"auth-header-value,omitempty"`
 	Headers          map[string]string `json:"headers,omitempty"`
 	EnableGTFSTidy   bool              `json:"enable-gtfs-tidy,omitempty"`
+	// RouteShortNameFallback is nil when the key is absent, which leaves
+	// route short names as the feed has them.
+	RouteShortNameFallback *RouteShortNameFallback `json:"route-short-name-fallback,omitempty"`
+}
+
+// RouteShortNameFallback gives each route that has no route_short_name one
+// made from its route_long_name, for clients that label a route by its
+// short name.
+type RouteShortNameFallback struct {
+	// StripSuffixes are endings to drop from the long name, such as " Line".
+	// Only the first one the name ends with is dropped.
+	StripSuffixes []string `json:"strip-suffixes,omitempty"`
 }
 
 // RedactedValue replaces secret values in redacted config output.
@@ -509,9 +521,9 @@ func ValidateStaticFeeds(feeds []GtfsStaticFeed, key string) error {
 	return nil
 }
 
-// validate checks one static feed's agency IDs, auth pair and URL. Agency
-// IDs must not contain "_", which separates the agency from the entity in
-// combined IDs.
+// validate checks one static feed's agency IDs, auth pair, route short name
+// fallback and URL. Agency IDs must not contain "_", which separates the
+// agency from the entity in combined IDs.
 func (feed GtfsStaticFeed) validate() error {
 	if strings.Contains(feed.DefaultAgencyID, "_") {
 		return fmt.Errorf("default-agency-id %q must not contain '_'", feed.DefaultAgencyID)
@@ -531,6 +543,13 @@ func (feed GtfsStaticFeed) validate() error {
 
 	if (feed.AuthHeaderName != "") != (feed.AuthHeaderValue != "") {
 		return fmt.Errorf("both auth-header-name and auth-header-value must be provided together")
+	}
+
+	// An empty suffix matches every name, so the suffixes after it would
+	// never be tried.
+	fallback := feed.RouteShortNameFallback
+	if fallback != nil && slices.Contains(fallback.StripSuffixes, "") {
+		return fmt.Errorf("route-short-name-fallback strip-suffixes cannot contain an empty string")
 	}
 
 	if feed.URL == "" {

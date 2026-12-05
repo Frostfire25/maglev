@@ -45,6 +45,7 @@ func gtfsConfigFromData(gtfsCfgData appconf.GtfsConfigData) gtfs.Config {
 		gtfsCfg.StaticAuthHeaderKey = first.AuthHeaderName
 		gtfsCfg.StaticAuthHeaderValue = first.AuthHeaderValue
 		gtfsCfg.EnableGTFSTidy = first.EnableGTFSTidy
+		gtfsCfg.RouteShortNameFallback = first.RouteShortNameFallback
 	}
 
 	for _, feedData := range gtfsCfgData.RTFeeds {

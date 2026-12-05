@@ -270,27 +270,49 @@ func (l downloadLocation) owns(name string) bool {
 	return found && random != "" && strings.Trim(random, "0123456789") == ""
 }
 
-// gtfsTidySuffix marks a stored hash made with gtfstidy on. feedHash adds it
-// and ContentHash removes it, so the two stay in step.
+// gtfsTidySuffix marks a stored hash made with gtfstidy on.
 const gtfsTidySuffix = "+gtfstidy"
 
-// feedHash identifies a feed in import_metadata. With gtfstidy on, the stored
-// data comes from the tidied feed, so the setting is part of the identity:
-// turning it on or off causes a re-import. The mark records that tidy was on,
-// not that it succeeded: a feed whose tidy fails is stored under the same
-// hash, so the next reload skips it instead of parsing it again. Tidy is
-// retried when the feed changes.
+// routeShortNamesSuffixPrefix starts the mark of a stored hash made with the
+// route short name fallback on. routeShortNamesDigestBytes is how much of
+// the settings' digest follows it.
+const (
+	routeShortNamesSuffixPrefix = "+shortnames-"
+	routeShortNamesDigestBytes  = 4
+)
+
+// feedHash identifies a feed in import_metadata. A setting that changes the
+// stored data is part of the identity, as a mark starting with "+" after the
+// content hash, so that changing the setting causes a re-import. ContentHash
+// removes the marks.
+//
+// The gtfstidy mark records that tidy was on, not that it succeeded: a feed
+// whose tidy fails is stored under the same hash, so the next reload skips
+// it instead of parsing it again. Tidy is retried when the feed changes.
 func feedHash(contentHash string, config Config) string {
+	hash := contentHash
 	if config.EnableGTFSTidy {
-		return contentHash + gtfsTidySuffix
+		hash += gtfsTidySuffix
 	}
-	return contentHash
+	if config.RouteShortNameFallback != nil {
+		hash += routeShortNamesSuffix(*config.RouteShortNameFallback)
+	}
+	return hash
+}
+
+// routeShortNamesSuffix marks a stored hash made with the route short name
+// fallback on. It carries a digest of the suffixes to strip, so changing
+// them causes a re-import too.
+func routeShortNamesSuffix(fallback appconf.RouteShortNameFallback) string {
+	digest := sha256.Sum256(fmt.Appendf(nil, "%q", fallback.StripSuffixes))
+	return routeShortNamesSuffixPrefix + hex.EncodeToString(digest[:routeShortNamesDigestBytes])
 }
 
 // ContentHash returns the hex sha256 of the raw static GTFS zip from a stored
-// import_metadata hash, dropping the gtfstidy marker that feedHash may add.
+// import_metadata hash, dropping the marks that feedHash may add.
 func ContentHash(storedHash string) string {
-	return strings.TrimSuffix(storedHash, gtfsTidySuffix)
+	contentHash, _, _ := strings.Cut(storedHash, "+")
+	return contentHash
 }
 
 // parse parses the feed as a stream from its private copy, so its stop times
@@ -315,6 +337,9 @@ func (f *feedFile) parse(ctx context.Context, config Config) (*gtfsdb.GtfsData, 
 
 	if err := validateStaticAgencyTimezones(data.Static); err != nil {
 		return nil, fmt.Errorf("invalid GTFS agency timezone: %w", err)
+	}
+	if config.RouteShortNameFallback != nil {
+		fillEmptyRouteShortNames(data.Static.Routes, *config.RouteShortNameFallback)
 	}
 	return data, nil
 }

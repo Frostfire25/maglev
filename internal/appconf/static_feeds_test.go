@@ -194,6 +194,15 @@ func TestValidate_StaticFeedList(t *testing.T) {
 			feeds:   []GtfsStaticFeed{{URL: urlA}, {URL: urlB, AuthHeaderName: "Authorization"}},
 			wantErr: "both auth-header-name and auth-header-value must be provided together",
 		},
+		{
+			name:  "route short name fallback with and without suffixes",
+			feeds: []GtfsStaticFeed{{URL: urlA, RouteShortNameFallback: &RouteShortNameFallback{StripSuffixes: []string{" Line"}}}, {URL: urlB, RouteShortNameFallback: &RouteShortNameFallback{}}},
+		},
+		{
+			name:    "empty route short name suffix",
+			feeds:   []GtfsStaticFeed{{URL: urlA, RouteShortNameFallback: &RouteShortNameFallback{StripSuffixes: []string{" Line", ""}}}},
+			wantErr: "route-short-name-fallback strip-suffixes cannot contain an empty string",
+		},
 	}
 
 	for _, tt := range tests {

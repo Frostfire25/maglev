@@ -235,6 +235,18 @@
           "type": "boolean",
           "description": "Enable GTFS tidying with gtfstidy tool (requires gtfstidy to be installed)",
           "default": false
+        },
+        "route-short-name-fallback": {
+          "type": "object",
+          "description": "Gives each route that has no route_short_name one made from its route_long_name, for clients that label a route by its short name. Routes that have a short name are left alone. Off unless this key is set.",
+          "properties": {
+            "strip-suffixes": {
+              "type": "array",
+              "description": "Endings to drop from the long name: [\" Line\"] turns \"Orange Line\" into \"Orange\". Only the first one the name ends with is dropped, and never the whole name.",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": ["url"],

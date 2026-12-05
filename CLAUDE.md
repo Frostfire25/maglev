@@ -607,7 +607,8 @@ Maglev supports JSON configuration files with IDE validation via `config.schema.
 
 ### Static Feeds
 - `gtfs-static-feeds` is a list of static feeds. The older `gtfs-static-feed` object still works and is read as a one-element list. Setting both keys, or an empty list, is an error.
-- Each feed takes `id`, `url`, `default-agency-id`, `agency-id-mappings`, `auth-header-name`/`auth-header-value`, `headers` and `enable-gtfs-tidy`.
+- Each feed takes `id`, `url`, `default-agency-id`, `agency-id-mappings`, `auth-header-name`/`auth-header-value`, `headers`, `enable-gtfs-tidy` and `route-short-name-fallback`.
+- `route-short-name-fallback` — off unless set. `{"strip-suffixes": [" Line"]}` gives each route with no `route_short_name` its `route_long_name` without the first listed ending it ends with (`fillEmptyRouteShortNames`). It runs on every import and is part of the stored feed identity (`feedHash`), so changing it causes a re-import
 - `id` — defaults to `"feed-0"`, `"feed-1"`, …; must be unique
 - `default-agency-id` — must be unique across feeds; it and `agency-id-mappings` targets must not contain `_`
 - `url` is required on every feed. The Sound Transit default URL is filled in when neither key is set, or when the `gtfs-static-feed` object has no `url`; never for a list entry
